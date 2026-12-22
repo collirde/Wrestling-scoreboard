@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrestling scoreboard</title>
+<meta name="claude:search" content="A wrestling match scoreboard and clock for a Chromebook or laptop. The operator runs the period clock, scores takedowns, escapes, reversals, near falls and penalties, and times injury, blood and recovery time for each wrestler. A full-screen gym display shows the score, clock and any running timeout, with optional dual meet team scores and a bout sheet.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1216">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--panel:#1a1f26;--line:#2c333d;--ink:#f1f3f5;--mute:#9aa4b1;--red:#d7322f;--green:#1e9b4b;--warn:#ffc629;--num:'Oswald','Arial Narrow',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{background:#262d37;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;cursor:pointer;font-weight:600}
+button:hover{background:#303845}button:disabled{opacity:.28;cursor:not-allowed}button:disabled:hover{background:#262d37}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:1px}
+input,select{background:#10141a;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px;width:100%}
+label{font-size:13px;color:var(--mute)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style id="gymcss">
+.gy{position:relative;width:100%;height:100%;background:#000;color:#fff;display:flex;flex-direction:column;font-family:'Oswald','Arial Narrow',Impact,sans-serif;overflow:hidden}
+.gy-team{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:2vw;padding:1.2vh 2vw;background:#15181c;font-size:3.4vw;font-weight:700}
+.gy-team .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.gy-team .nm.r{color:#ff5a55}.gy-team .nm.g{color:#3fd97a;text-align:right}
+.gy-team i{font-style:normal;font-size:1.6vw;color:#aaa;text-transform:uppercase;letter-spacing:.05em}
+.gy-team b{font-size:4.6vw;min-width:5vw;text-align:center}
+.gy-main{flex:1;display:grid;grid-template-columns:1fr 1.05fr 1fr;min-height:0}
+.gy-w{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2vh 1.5vw;position:relative;min-height:0}
+.gy-w.r{background:#b3201d}.gy-w.g{background:#137a3a}
+.gy-w .nm{font-size:3.6vw;font-weight:700;line-height:1.05;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gy-w .tm{font-size:2vw;opacity:.85;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gy-w .ps{font-size:1.8vw;background:rgba(0,0,0,.35);padding:.2vh 1vw;border-radius:.4vw;margin-top:.6vh;text-transform:uppercase;letter-spacing:.06em}
+.gy-w .sc{font-size:19vw;font-weight:700;line-height:1;margin-top:1vh}
+.gy-w .to{position:absolute;left:0;right:0;bottom:0;background:#ffc629;color:#000;padding:1vh 1vw;font-size:2.4vw;font-weight:700;text-transform:uppercase;display:flex;justify-content:center;gap:1.5vw;align-items:baseline}
+.gy-w .to b{font-size:4.4vw}
+.gy-w .to.out{background:#fff;animation:fl .5s steps(2) infinite}
+@keyframes fl{50%{background:#ffc629}}
+.gy-c{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2vh 1vw}
+.gy-c .wt{font-size:3vw;color:#ccc}
+.gy-c .clk{font-size:13vw;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.gy-c .clk.stop{color:#ffc629}
+.gy-c .per{font-size:3.2vw;color:#ccc;text-transform:uppercase}
+.gy-c .res{margin-top:2vh;font-size:2.6vw;background:#fff;color:#000;padding:.6vh 1.5vw;border-radius:.6vw;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:#0b0e11}
+header h1{font:700 24px/1.05 var(--num);margin:0;letter-spacing:.01em;text-transform:uppercase}
+header nav{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--warn);color:#000}
+.primary{background:var(--warn);color:#000;border-color:var(--warn)}.primary:hover{background:#ffd75e}
+</style>
+<header>
+  <h1>Wrestling scoreboard</h1>
+  <nav>
+    <div class="seg" role="group" aria-label="Meet type">
+      <button id="m-ind" data-a="mode" data-m="ind">Tournament / JV</button>
+      <button id="m-dual" data-a="mode" data-m="dual">Dual meet</button>
+    </div>
+    <button data-a="gym" title="Shortcut: G">Gym view</button>
+    <button class="primary" data-a="pop">Open gym display window</button>
+    <button data-a="rosters">Rosters</button>
+    <button data-a="settings">Settings</button>
+  </nav>
+</header>
+
+<style>
+#dualbar{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:10px 16px;background:#14181e;border-bottom:1px solid var(--line)}
+#dualbar .t{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#dualbar .t.g{justify-content:flex-end;text-align:right}
+#dualbar .nm{font:700 20px var(--num);text-transform:uppercase}
+#dualbar .t.r .nm{color:#ff6a65}#dualbar .t.g .nm{color:#46d880}
+#dualbar .ts{font:700 34px/1 var(--num)}
+#dualbar .adj button{min-height:36px;padding:4px 8px;font-size:13px}
+#dualbar .mid{color:var(--mute);font-size:13px;text-align:center}
+</style>
+<section id="dualbar" class="hide" aria-label="Team score">
+  <div class="t r"><span class="nm" id="tA"></span><span class="ts" id="tsA">0</span><span class="adj"><button data-a="adj" data-s="r" data-v="-1" title="Team point deduction">−1</button> <button data-a="adj" data-s="r" data-v="1">+1</button></span></div>
+  <div class="mid">Team score</div>
+  <div class="t g"><span class="adj"><button data-a="adj" data-s="g" data-v="-1" title="Team point deduction">−1</button> <button data-a="adj" data-s="g" data-v="1">+1</button></span><span class="ts" id="tsB">0</span><span class="nm" id="tB"></span></div>
+</section>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:12px 16px;max-width:1600px;margin:0 auto}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}#center{order:-1}}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;border-top:8px solid}
+.side.r{border-top-color:var(--red)}.side.g{border-top-color:var(--green)}
+.side .who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side .big{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.side .big .sc{font:700 84px/1 var(--num)}
+.side.r .sc{color:#ff6a65}.side.g .sc{color:#46d880}
+.side .big .cnt{font-size:13px;color:var(--mute);text-align:right}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid button{font:700 18px var(--num);letter-spacing:.02em}
+.grid button small{display:block;font:600 11px Inter,sans-serif;color:var(--mute)}
+.side h3{margin:4px 0 0;font-size:12px;color:var(--mute);font-weight:600}
+.pen button{font-size:15px}
+.tos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.tos button{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 2px;min-height:0;line-height:1.1}
+.tos button b{font:700 17px/1.1 var(--num)}
+.tos button span{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tos button.run{background:var(--warn);color:#000;border-color:var(--warn)}.tos button.run span{color:#000}
+.tos button.out{opacity:.5}
+</style>
+<main>
+  <section class="side r" id="side-r" aria-label="Red wrestler"></section>
+
+  <style>
+  #center{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  #center .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #center .row>*{flex:1}
+  #clock{font:700 clamp(72px,9vw,132px)/1 var(--num);text-align:center;font-variant-numeric:tabular-nums;padding:6px 0;cursor:pointer;user-select:none}
+  #clock.stop{color:var(--warn)}
+  #per{font:700 22px var(--num);text-align:center;text-transform:uppercase}
+  #go{font:700 22px var(--num);min-height:64px;background:var(--green);border-color:var(--green)}
+  #go.running{background:var(--red);border-color:var(--red)}
+  #log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  #log li{display:flex;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:14px}
+  #log li:last-child{border:0}
+  #log .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+  #log .tt{color:var(--mute);margin-left:auto;font-variant-numeric:tabular-nums}
+  #newbtn.next{background:var(--warn);color:#000;border-color:var(--warn);font:700 20px var(--num);box-shadow:0 0 0 0 rgba(255,198,41,.7);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 14px rgba(255,198,41,0)}100%{box-shadow:0 0 0 0 rgba(255,198,41,0)}}
+  #result{background:#fff;color:#000;border-radius:8px;padding:8px 12px;font-weight:700;text-align:center}
+  .hint{font-size:12px;color:var(--mute);text-align:center}
+  #choice{border:2px solid var(--warn);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  #ch-title{font:700 20px var(--num);text-transform:uppercase;color:var(--warn)}
+  #ch-note{font-size:14px;color:var(--mute)}
+  #choice button.on{background:var(--warn);color:#000;border-color:var(--warn)}
+  .pos button.on{background:#fff;color:#000;border-color:#fff}
+  .nmwrap{position:relative;display:flex;gap:4px}
+  .nmwrap .dd{min-height:44px;padding:0 12px;flex:none}
+  .pop{position:absolute;top:100%;left:0;right:0;z-index:15;background:#10141a;border:1px solid var(--warn);border-radius:8px;max-height:320px;overflow:auto;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);min-width:240px}
+  .pop button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:0;background:transparent;min-height:40px;text-align:left;font-weight:400}
+  .pop button:hover,.pop button:focus-visible{background:#262d37}
+  .pop button.cur{font-weight:700;color:var(--warn)}
+  .pop button small{color:var(--mute)}
+  .pop .hd{font-size:12px;color:var(--mute);padding:6px 10px 2px;text-transform:uppercase;letter-spacing:.04em}
+  .side .ptag{font:700 14px var(--num);letter-spacing:.06em;text-transform:uppercase;background:#2c333d;border-radius:6px;padding:2px 8px;display:inline-block;margin-top:4px}
+  </style>
+  <section id="center" aria-label="Match clock">
+    <div class="row">
+      <div><label for="wt">Weight class</label><input id="wt" list="wts" placeholder="e.g. 132"><datalist id="wts"></datalist><select id="wtsel" class="hide" aria-label="Weight class"></select></div>
+      <div><label>Bout</label><div id="boutno" style="font:700 22px var(--num);padding-top:6px"></div></div>
+    </div>
+    <div id="per"></div>
+    <div id="clock" title="Click or press Space to start/stop">2:00</div>
+    <button id="go" data-a="clock">Start clock (Space)</button>
+    <div class="row">
+      <button data-a="adjclk" data-v="-10">−10s</button><button data-a="adjclk" data-v="-1">−1s</button><button data-a="adjclk" data-v="1">+1s</button><button data-a="adjclk" data-v="10">+10s</button>
+    </div>
+    <div class="row">
+      <button data-a="per" data-v="-1">◀ Prev period</button><button data-a="per" data-v="0">Reset period</button><button data-a="per" data-v="1">Next period ▶</button>
+    </div>
+    <div id="choice" class="hide">
+      <div id="ch-title"></div>
+      <div id="ch-who" class="row"><button data-a="cho" data-s="r" id="cho-r">Red has choice</button><button data-a="cho" data-s="g" id="cho-g">Green has choice</button></div>
+      <div id="ch-note"></div>
+      <div class="row"><button data-a="pick" data-v="top">Top</button><button data-a="pick" data-v="bottom">Bottom</button><button data-a="pick" data-v="neutral">Neutral</button><button data-a="pick" data-v="defer" id="ch-defer">Defer</button></div>
+    </div>
+    <div><label>Position (tap to correct)</label>
+      <div class="row pos"><button data-a="pos" data-v="r" id="pos-r">Red top</button><button data-a="pos" data-v="n" id="pos-n">Neutral</button><button data-a="pos" data-v="g" id="pos-g">Green top</button></div>
+    </div>
+    <div id="result" class="hide"></div>
+    <div class="row">
+      <button data-a="undo">Undo score (Ctrl+Z)</button>
+      <button data-a="end" class="primary" id="endbtn">End bout</button>
+      <button data-a="new" id="newbtn">Next bout</button>
+    </div>
+    <div><label>Scoring this bout</label><ul id="log"></ul></div>
+    <p class="hint">Space = start/stop · Ctrl+Z = undo · G = gym view · Esc = close</p>
+  </section>
+
+  <section class="side g" id="side-g" aria-label="Green wrestler"></section>
+</main>
+
+<style>
+#sheet{max-width:1600px;margin:0 auto;padding:4px 16px 40px}
+#sheet .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#sheet h2{font:700 24px var(--num);text-transform:uppercase;margin:12px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:13px}
+#sheet .empty{color:var(--mute);padding:14px 0}
+#csvbox{width:100%;min-height:120px;font:13px ui-monospace,monospace;margin-top:8px}
+#details{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+.bd{border:1px solid var(--line);border-radius:10px;padding:12px;break-inside:avoid;page-break-inside:avoid}
+.bd h4{margin:0 0 4px;font:700 18px var(--num);text-transform:uppercase}
+.bd .meta{font-size:14px;margin-bottom:6px}
+.bd table{font-size:13px}.bd td,.bd th{padding:4px 8px}
+.bd .foot{font-size:13px;color:var(--mute);margin-top:6px}
+@media print{body{background:#fff;color:#000;font-size:12px}header,#dualbar,main,#sheet .bar button,#gym,.modal,#toast,#csvbox,#noBouts,#pdfbar{display:none!important}#sheet{padding:0}th,td{border-color:#999;color:#000}#printhead{display:block!important}#details{display:flex!important}.bd{border-color:#999}.bd .foot{color:#333}#sheet h2{color:#000}}
+</style>
+<section id="sheet" aria-label="Bout sheet">
+  <div class="bar">
+    <h2>Bout sheet</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button data-a="copycsv">Copy CSV</button>
+      <button data-a="dlcsv">Download CSV</button>
+      <button data-a="details" id="detbtn">Show bout details</button>
+      <button data-a="print">Print</button>
+      <button data-a="resetmeet" id="resetmeet">Clear all bouts</button>
+    </div>
+  </div>
+  <div id="printhead" class="hide" style="font:700 18px Inter;margin-bottom:8px"></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Wt</th><th>Red</th><th>Green</th><th>Winner</th><th>Result</th><th>Score</th><th>Time</th><th class="tpcol">Team pts</th><th class="tpcol">Team score</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div id="noBouts" class="empty">No completed bouts yet. Finished bouts are listed here.</div>
+  <div id="details" class="hide"></div>
+  <div id="pdfbar" class="hide" style="margin-top:18px;padding:16px;border:2px solid var(--warn);border-radius:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+    <div><b style="font:700 20px var(--num);text-transform:uppercase">Dual meet finished?</b><br><span style="color:var(--mute);font-size:14px">Saves the final team score, the bout sheet and every bout's details as a PDF. In the print window, choose <b>Save as PDF</b> as the destination.</span></div>
+    <button class="primary" data-a="pdf" style="font:700 20px var(--num);min-height:56px">Save dual meet as PDF</button>
+  </div>
+  <textarea id="csvbox" class="hide" readonly aria-label="CSV text"></textarea>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:20;padding:16px}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(560px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal h2{margin:0;font:700 24px var(--num);text-transform:uppercase}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#gym{position:fixed;inset:0;z-index:30}
+#gymx{position:absolute;top:10px;right:10px;z-index:2;opacity:.35}#gymx:hover{opacity:1}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--warn);color:#000;font-weight:700;padding:10px 16px;border-radius:8px;z-index:40;max-width:90vw}
+</style>
+<div class="modal hide" id="setm" role="dialog" aria-label="Settings">
+  <div class="box">
+    <h2>Settings</h2>
+    <p style="margin:0;color:var(--mute);font-size:14px">Times in seconds. Defaults follow NFHS; change them if your league or tournament differs.</p>
+    <div><label>Quick presets (minutes per period)</label><div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="preset" data-v="120,120,120">2-2-2</button><button data-a="preset" data-v="60,120,120">1-2-2</button><button data-a="preset" data-v="120,60,60">2-1-1</button><button data-a="preset" data-v="90,90,90">1.5-1.5-1.5</button><button data-a="preset" data-v="60,60,60">1-1-1</button></div></div>
+    <div class="f2">
+      <div><label for="s-p1">1st period</label><input id="s-p1" type="number" min="10"></div>
+      <div><label for="s-p2">2nd period</label><input id="s-p2" type="number" min="10"></div>
+      <div><label for="s-p3">3rd period</label><input id="s-p3" type="number" min="10"></div>
+      <div><label for="s-ot">Sudden victory</label><input id="s-ot" type="number" min="10"></div>
+      <div><label for="s-tb">Tiebreaker periods</label><input id="s-tb" type="number" min="10"></div>
+      <div><label for="s-inj">Injury time (total per match)</label><input id="s-inj" type="number" min="10"></div>
+      <div><label for="s-injN">Injury time-outs allowed</label><input id="s-injN" type="number" min="1"></div>
+      <div><label for="s-blood">Blood time (total per match)</label><input id="s-blood" type="number" min="10"></div>
+      <div><label for="s-rec">Recovery time</label><input id="s-rec" type="number" min="10"></div>
+      <div><label for="s-hnc">HNC evaluation time</label><input id="s-hnc" type="number" min="10"></div>
+    </div>
+    <div class="f2">
+      <div><label for="s-tr">Dual meet: red corner team</label><input id="s-tr"></div>
+      <div><label for="s-tg">Dual meet: green corner team</label><input id="s-tg"></div>
+    </div>
+    <div><label>Weight class set</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="wset" data-v="boys">VHSL / NFHS boys (14)</button><button data-a="wset" data-v="girls">VHSL / NFHS girls (12)</button><button data-a="wset" data-v="ms">Middle school</button></div></div>
+    <div><label for="s-wts">Weight classes in use (comma separated)</label><input id="s-wts"></div>
+    <div><label for="s-ms">Middle school weight classes — enter your league's list once; the Middle school button uses it</label><input id="s-ms" placeholder="e.g. 80, 86, 92, 98, ..."></div>
+    <div><label>Dual meet lineups and saved team rosters are under <b>Rosters</b> at the top of the page.</label></div>
+    <div class="acts"><button data-a="setclose">Cancel</button><button class="primary" data-a="setsave">Save</button></div>
+  </div>
+</div>
+
+<style>
+#rosm .box{width:min(980px,100%)}
+#rosm h3{margin:6px 0 0;font:700 18px var(--num);text-transform:uppercase}
+#rosm textarea{width:100%;font:14px/1.4 Inter,sans-serif;background:#10141a;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
+.sttab{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;max-height:340px;overflow:auto;padding-right:4px}
+.sttab b{font:700 16px var(--num)}
+.sttab select{min-height:36px;padding:4px 8px;font-size:14px}
+#lb-list{display:flex;flex-direction:column;gap:6px}
+#lb-list .it{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#lb-list .it span{flex:1}
+#lb-list button{min-height:36px;padding:4px 10px}
+</style>
+<div class="modal hide" id="rosm" role="dialog" aria-label="Rosters">
+  <div class="box">
+    <h2>Rosters</h2>
+    <h3>This dual meet</h3>
+    <p style="margin:0;color:var(--mute);font-size:14px">Pick each team from your saved rosters, then choose the starter at each weight. The scoreboard fills them in bout by bout; names can still be typed or changed at the table.</p>
+    <div class="f2">
+      <div><label for="pk-r">Red corner team</label><select id="pk-r" data-pk="r"></select><div class="sttab" id="st-r" style="margin-top:8px"></div></div>
+      <div><label for="pk-g">Green corner team</label><select id="pk-g" data-pk="g"></select><div class="sttab" id="st-g" style="margin-top:8px"></div></div>
+    </div>
+    <h3>Virginia state roster</h3>
+    <p style="margin:0;color:var(--mute);font-size:14px">Load the Master Roster from your Google Sheet once (in Sheets: <b>File → Download → Comma-separated values</b> while on the Master Roster tab). Every school in it then shows up in the team lists above, with no internet needed at the meet. Load a new download whenever the sheet is updated.</p>
+    <div class="f2">
+      <div><label for="st-file">Roster file (.csv)</label><input id="st-file" type="file" accept=".csv,text/csv"></div>
+      <div><label for="st-season">Use</label><select id="st-season"><option value="B">Boys teams (girls included)</option><option value="G">Girls teams (girls only)</option></select></div>
+    </div>
+    <div id="st-info" style="font-size:14px"></div>
+    <div class="acts" style="justify-content:flex-start"><button data-a="stbuiltin" id="stbuiltin" class="hide">Reload the roster built into this app</button><button data-a="stclear" id="stclear">Remove state roster</button></div>
+    <h3>Roster library</h3>
+    <p style="margin:0;color:var(--mute);font-size:14px">Paste a roster copied from Trackwrestling (or from the Roster Book sheet), name the school, and save. Saved rosters stay on this computer for the season.</p>
+    <div class="f2">
+      <div><label for="lb-name">School</label><input id="lb-name" placeholder="e.g. Oscar Smith"></div>
+      <div><label for="lb-sex">Wrestlers to include</label><select id="lb-sex"><option value="all">Everyone</option><option value="M">Boys only (M)</option><option value="F">Girls only (F)</option></select></div>
+    </div>
+    <div><label for="lb-text">Roster</label><textarea id="lb-text" rows="8" placeholder="Paste the roster here"></textarea><div id="lb-prev" style="font-size:13px;color:var(--mute);margin-top:4px"></div></div>
+    <div class="acts" style="justify-content:flex-start"><button class="primary" data-a="lbsave">Save to library</button><button data-a="lbclear">Clear form</button></div>
+    <div id="lb-list"></div>
+    <div class="acts"><button class="primary" data-a="rosclose">Done</button></div>
+  </div>
+</div>
+
+<div class="modal hide" id="endm" role="dialog" aria-label="End bout">
+  <div class="box">
+    <h2>End bout</h2>
+    <div class="f2">
+      <div><label for="e-win">Winner</label><select id="e-win"><option value="r">Red</option><option value="g">Green</option></select></div>
+      <div><label for="e-type">Result</label><select id="e-type"><option value="Dec">Decision</option><option value="MD">Major decision</option><option value="TF">Tech fall</option><option value="Fall">Fall</option><option value="FFT">Forfeit</option><option value="Inj">Injury default</option><option value="Def">Default</option><option value="DQ">Disqualification</option></select></div>
+      <div><label for="e-time">Match time</label><input id="e-time" placeholder="m:ss"></div>
+      <div id="e-tpw"><label for="e-tp">Team points</label><input id="e-tp" type="number" min="0" max="6"></div>
+    </div>
+    <div id="e-sum" style="color:var(--mute);font-size:14px"></div>
+    <div class="acts"><button data-a="endclose">Cancel</button><button class="primary" data-a="endsave">Save result</button></div>
+  </div>
+</div>
+
+<div id="gym" class="hide"><button id="gymx" data-a="gymclose">Exit gym view (Esc)</button><div id="gymin" style="width:100%;height:100%"></div></div>
+<div id="toast" class="hide" role="status"></div>
+
+<script>
+{
+const KEY='wrestleScore.v1';
+const TP={Dec:3,MD:4,TF:5,Fall:6,FFT:6,Inj:6,Def:6,DQ:6};
+const RES={Dec:'Decision',MD:'Major decision',TF:'Tech fall',Fall:'Fall',FFT:'Forfeit',Inj:'Injury default',Def:'Default',DQ:'Disqualification'};
+const TON={inj:'Injury',blood:'Blood',rec:'Recovery',hnc:'HNC'};
+const TOK=['inj','blood','rec','hnc'];
+const WSETS={boys:'106,113,120,126,132,138,144,150,157,165,175,190,215,285',girls:'100,107,114,120,126,132,138,145,152,165,185,235'};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opp=s=>s==='r'?'g':'r';
+const SN={r:'Red',g:'Green'};
+let S,dispWin=null,audio=null,flash=null;
+
+function blankTO(){return{inj:0,injN:0,blood:0,rec:0,hnc:0,hncN:0}}
+function newBout(w){return{w:w||'',r:{n:'',t:''},g:{n:'',t:''},p:0,clk:{rem:S.set.p1*1000,since:0},to:{r:blankTO(),g:blankTO()},acts:{r:null,g:null},log:[],done:null}}
+function fresh(){S={set:{mode:'ind',p1:120,p2:120,p3:120,ot:60,tb:30,inj:90,injN:2,blood:300,rec:120,wts:'106,113,120,126,132,138,144,150,157,165,175,190,215,285'},teams:{r:'Home',g:'Visitor'},adj:{r:0,g:0},bouts:[]};S.b=newBout('');return S}
+function load(d){
+  if(d&&d.set&&d.b){S=d;return}
+  try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.set&&x.b){S=x;return}}catch(e){}
+  fresh();
+}
+function migrate(){const t=S.set;if(S.roster&&!S.lib){S.lib={};S.pick={r:null,g:null};for(const x of['r','g'])if((S.roster[x]||'').trim()){const n=S.teams[x];S.lib[n]={text:S.roster[x],sex:'all',st:{}};S.pick[x]=n}}if(t.hnc==null)t.hnc=300;for(const x of['r','g']){S.b.to[x].hnc=S.b.to[x].hnc||0;S.b.to[x].hncN=S.b.to[x].hncN||0}if(t.p1==null){t.p1=t.p2=t.p3=t.per||120}if('act' in S.b){const a=S.b.act;S.b.acts={r:null,g:null};if(a)S.b.acts[a.s]={k:a.k,since:a.since};delete S.b.act}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const periods=()=>{const t=S.set;return[['1st period',t.p1],['2nd period',t.p2],['3rd period',t.p3],['Sudden victory',t.ot],['Tiebreaker 1',t.tb],['Tiebreaker 2',t.tb],['Ultimate tiebreaker',t.tb]]};
+const perShort=['P1','P2','P3','SV','TB1','TB2','UTB'];
+const now=()=>Date.now();
+const clkRem=()=>{const c=S.b.clk;return Math.max(0,c.since?c.rem-(now()-c.since):c.rem)};
+const running=()=>!!S.b.clk.since;
+const toMax=k=>S.set[k==='inj'?'inj':k]*1000;
+const acts=()=>S.b.acts||(S.b.acts={r:null,g:null});
+const isOn=(s,k)=>!!(acts()[s]&&acts()[s].k===k);
+function toUsed(s,k){return S.b.to[s][k]+(isOn(s,k)?now()-acts()[s].since:0)}
+const toRem=(s,k)=>Math.max(0,toMax(k)-toUsed(s,k));
+function fmt(ms,tenths){
+  if(tenths&&ms>0&&ms<10000)return(Math.ceil(ms/100)/10).toFixed(1);
+  const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function fmtUp(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function elapsed(){const P=periods();let t=0;for(let i=0;i<S.b.p;i++)t+=P[i][1]*1000;return t+P[S.b.p][1]*1000-clkRem()}
+const score=s=>S.b.log.reduce((a,e)=>a+(e.to===s?e.pts:0),0);
+const count=(s,k)=>S.b.log.filter(e=>e.k===k&&e.off===s).length;
+const teamOf=s=>S.set.mode==='dual'?S.teams[s]:S.b[s].t;
+const nameOf=s=>S.b[s].n||SN[s];
+function teamScore(s){return S.bouts.reduce((a,b)=>a+(b.win===s?b.tp:0),0)+S.adj[s]}
+
+function beep(times){
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    for(let i=0;i<(times||3);i++){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);const t=audio.currentTime+i*.35;g.gain.setValueAtTime(.4,t);g.gain.setValueAtTime(0,t+.25);o.start(t);o.stop(t+.3)}
+  }catch(e){}
+}
+let toastT;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),3500)}
+function armed(btn,label,fn){
+  if(btn.dataset.arm){delete btn.dataset.arm;btn.innerHTML=label;fn();return}
+  btn.dataset.arm=1;btn.textContent='Click again to confirm';
+  setTimeout(()=>{if(btn.dataset.arm){delete btn.dataset.arm;btn.innerHTML=label}},3000);
+}
+
+/* ---------- clock + timeouts ---------- */
+function startClock(){if(S.b.done)return;if(posInfo().pos===null){toast('Record the choice for this period first');return}stopTO();if(clkRem()<=0){toast('Period is over — go to the next period');return}S.b.clk.since=now()}
+function stopClock(){S.b.clk.rem=clkRem();S.b.clk.since=0}
+function toggleClock(){running()?stopClock():startClock();changed()}
+function startTO(s,k){
+  if(S.b.done)return;
+  const a=acts()[s];
+  if(a&&a.k===k){stopTO(s);changed();return}
+  if(k==='hnc'){
+    if(S.b.to[s].hncN>=1){toast(`${nameOf(s)} already used HNC time — a second HNC injury means default`);changed();return}
+    if(a&&a.k==='inj'){            // injury time becomes HNC time: time already used counts toward the 5:00
+      S.b.to[s].injN=Math.max(0,S.b.to[s].injN-1);S.b.to[s].hncN=1;
+      acts()[s]={k:'hnc',since:a.since};toast(`${nameOf(s)}: injury time switched to HNC time`);changed();return;
+    }
+  }
+  if(a)stopTO(s);
+  if(toRem(s,k)<=0){toast(`${nameOf(s)} has no ${TON[k].toLowerCase()} time left`);changed();return}
+  if(k==='inj'&&S.b.to[s].injN>=S.set.injN){toast(`${nameOf(s)} has used all ${S.set.injN} injury time-outs`);changed();return}
+  if(running())stopClock();
+  if(k==='inj')S.b.to[s].injN++;
+  if(k==='hnc')S.b.to[s].hncN=1;
+  acts()[s]={k,since:now()};if(flash)flash[s]=null;changed();
+}
+function stopTO(s){for(const x of s?[s]:['r','g']){const a=acts()[x];if(!a)continue;S.b.to[x][a.k]=Math.min(toMax(a.k),S.b.to[x][a.k]+now()-a.since);acts()[x]=null}}
+
+/* ---------- scoring ---------- */
+function add(to,pts,lab,extra){
+  if(S.b.done){toast('Bout is over — start the next bout');return}
+  S.b.log.push(Object.assign({to,pts,lab,p:perShort[S.b.p],pi:S.b.p,t:fmt(clkRem())},extra||{}));changed();
+}
+/* ---------- position ---------- */
+const CHOICE_P=[1,2,4,5,6];            // periods that start with a choice
+const piOf=e=>e.pi??perShort.indexOf(e.p);
+function posInfo(pi){
+  if(pi===undefined)pi=S.b.p;
+  let pos=CHOICE_P.includes(pi)?null:'n',deferBy=null,chooser=null;
+  for(const e of S.b.log){
+    if(piOf(e)!==pi)continue;
+    if(e.k==='choice'){pos=e.top;chooser=e.to}
+    else if(e.k==='pos')pos=e.top;
+    else if(e.k==='defer')deferBy=e.to;
+    else if(!e.k){if(e.lab==='T3'||e.lab==='R2')pos=e.to;else if(e.lab==='E1')pos='n'}
+  }
+  return{pos,deferBy,chooser};
+}
+function suggestedChooser(){
+  const pi=S.b.p,info=posInfo(pi);
+  if(info.deferBy)return opp(info.deferBy);
+  if(S.b.cho)return S.b.cho;
+  const prev={2:1,5:4}[pi];
+  if(prev!==undefined){const c=posInfo(prev).chooser;if(c)return opp(c)}
+  return null;
+}
+function pick(v){
+  const pi=S.b.p,info=posInfo(pi),s=suggestedChooser();
+  if(!s){toast('Pick who has choice first');return}
+  if(v==='defer'){add(s,0,'Deferred',{k:'defer'});S.b.cho=null;changed();return}
+  const top=v==='top'?s:v==='bottom'?opp(s):'n';
+  add(s,0,'Chose '+v,{k:'choice',top});
+}
+function setPos(v){
+  if(S.b.done)return;
+  if(posInfo().pos===v)return;
+  add(v==='n'?'r':v,0,v==='n'?'Position set: neutral':`Position set: ${SN[v]} top`,{k:'pos',top:v});
+}
+const posWord=(s,pos)=>pos==='n'?'Neutral':pos===s?'Top':pos?'Bottom':'';
+/* NFHS penalty charts: stalling is its own chart; illegal holds, technical violations,
+   unnecessary roughness and unsportsmanlike conduct share one progressive chart. */
+const STALL_PTS=[0,1,1,2],PEN_PTS=[1,1,2];
+const PENT={illegal:'Illegal hold / technical violation',unsport:'Unsportsmanlike / unnecessary roughness'};
+function dqOut(s,why){toast(`${nameOf(s)} is disqualified (${why})`);setTimeout(openEnd,400)}
+function stall(s){
+  const n=count(s,'stall')+1;
+  if(n>=5){add(opp(s),0,'Stalling #5 — disqualified',{k:'stall',off:s,dq:true});dqOut(s,'5th stalling call');return}
+  add(opp(s),STALL_PTS[n-1],n===1?'Stalling warning':'Stalling #'+n,{k:'stall',off:s});
+}
+function caution(s){
+  const n=count(s,'caution')+1;
+  add(opp(s),n<=2?0:1,'Caution #'+n,{k:'caution',off:s});
+}
+function penalty(s,t){
+  const n=count(s,'pen')+1;
+  if(n>=4){add(opp(s),0,`${PENT[t]} — 4th penalty, disqualified`,{k:'pen',off:s,dq:true});dqOut(s,'4th penalty');return}
+  add(opp(s),PEN_PTS[n-1],`${PENT[t]} (penalty #${n})`,{k:'pen',off:s});
+}
+function flagrant(s){add(opp(s),0,'Flagrant misconduct — disqualified',{k:'flag',off:s,dq:true});dqOut(s,'flagrant misconduct')}
+function undo(){const e=S.b.log.pop();if(!e){toast('Nothing to undo');return}toast(`Undid ${e.lab}`);changed()}
+
+/* ---------- side panels (built once) ---------- */
+/* ---------- dual meet lineups ---------- */
+function parseRoster(txt){
+  const wts=S.set.wts.split(',').map(x=>x.trim()).filter(Boolean);
+  const clean=n=>n.replace(/`\s*/g,"'").replace(/\b(lbs?|pounds)\b\.?/ig,'').replace(/^[\s,;:\-–|]+|[\s,;:\-–|]+$/g,'').replace(/\s{2,}/g,' ').trim();
+  const isW=t=>/^\d{2,3}$/.test(t)&&(wts.includes(t)||+t>=60);
+  const isG=t=>/^[mf]$/i.test(t);
+  const junk=t=>/^(m|f|fr\.?|so\.?|jr\.?|sr\.?|\d{1,2}(th)?|\d+\s*-\s*\d+(\s*-\s*\d+)?|name|eligible|wt\.?|wt\.? ?class|weight|wgt\.?|class|gender|grade|record|yes|no|y|n)$/i.test(t);
+  const rec=(cells)=>{const name=cells.find(t=>!isW(t)&&!junk(t));if(!name)return null;const g=(cells.find(isG)||'').toUpperCase();return{w:cells.find(isW)||'',n:clean(name),g}};
+  const lines=String(txt||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const out=[];
+  // Trackwrestling layout: each column on its own line, every wrestler ends with a record like 0-0
+  if(lines.filter(l=>/^\d+-\d+(-\d+)?$/.test(l)).length>=2&&lines.every(l=>!l.includes('\t'))){
+    let cur=[];
+    for(const l of lines){cur.push(l);if(/^\d+-\d+(-\d+)?$/.test(l)){const r=rec(cur);if(r)out.push(r);cur=[]}}
+    return out;
+  }
+  for(const l of lines){
+    if(l.includes('\t')){const r=rec(l.split('\t').map(c=>c.trim()).filter(Boolean));if(r)out.push(r);continue}
+    if(junk(l))continue;
+    const m=l.match(/\b(\d{2,3})\b/);
+    let w='',n=l,g='';
+    if(m&&isW(m[1])){w=m[1];n=l.slice(0,m.index)+' '+l.slice(m.index+m[0].length)}
+    const gm=n.match(/(^|\s)([MF])(\s|$)/);if(gm){g=gm[2];n=n.replace(gm[0],' ')}
+    n=clean(n);if(n)out.push({w,n,g});
+  }
+  return out;
+}
+const lib=()=>S.lib||(S.lib={});
+/* ---------- statewide roster (CSV from the Google Sheet) ---------- */
+const SKEY='wrestleScore.state';
+let STATE=null;            // {at,name,rows:[[school,weight,name,gender,season B|G]]}
+try{STATE=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
+function csvRows(t){
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}
+    else f+=c}
+  if(f||row.length){row.push(f);out.push(row)}
+  return out;
+}
+function importState(text,fname){
+  const rows=csvRows(text).filter(r=>r.some(c=>c.trim()));
+  const hi=rows.findIndex(r=>r.some(c=>/^(wrestler|name)$/i.test(c.trim()))&&r.some(c=>/^(school|team)$/i.test(c.trim())));
+  if(hi<0)return 'Could not find the Wrestler and School columns. Download the Master Roster tab as CSV.';
+  const h=rows[hi].map(c=>c.trim().toLowerCase()),col=re=>h.findIndex(c=>re.test(c));
+  const cN=col(/^(wrestler|name)$/),cS=col(/^(school|team)$/),cW=col(/weight/),cG=col(/gender|sex/),cSe=col(/season/);
+  const body=rows.slice(hi+1).filter(r=>(r[cN]||'').trim()&&(r[cS]||'').trim());
+  const maj={};if(cSe>=0)body.forEach(r=>{const k=r[cSe].trim(),g=(r[cG]||'').trim().toUpperCase();maj[k]=maj[k]||{M:0,F:0};if(g in maj[k])maj[k][g]++});
+  const seasonOf=r=>{if(cSe>=0){const m=maj[r[cSe].trim()];if(m)return m.F>m.M?'G':'B'}return (r[cG]||'').trim().toUpperCase()==='F'?'G':'B'};
+  const list=body.map(r=>[r[cS].trim(),(cW>=0?r[cW]:'').trim().replace(/\.0$/,''),r[cN].trim().replace(/`\s*/g,"'"),cG>=0?(r[cG]||'').trim().toUpperCase():'',seasonOf(r)]);
+  if(!list.length)return 'No wrestlers found in that file.';
+  STATE={at:new Date().toLocaleDateString(),name:fname,rows:list};
+  try{localStorage.setItem(SKEY,JSON.stringify(STATE))}catch(e){return 'Loaded '+list.length+' wrestlers, but this Chromebook could not save them; they will be gone after the page is closed.'}
+  return '';
+}
+const stSeason=()=>S.stSeason||(S.set.wts.replace(/\s/g,'')===WSETS.girls?'G':'B');
+// Boys teams: every wrestler at the school (girls may wrestle boys matches). Girls teams: girls only.
+const stOk=r=>stSeason()==='G'?(r[3]==='F'||(!r[3]&&r[4]==='G')):true;
+const stSchools=()=>STATE?[...new Set(STATE.rows.filter(stOk).map(r=>r[0]))].sort((a,b)=>a.localeCompare(b)):[];
+const isStatePick=p=>typeof p==='string'&&p.startsWith('state:');
+function stStarters(p){S.stSt=S.stSt||{};const k=p+'|'+stSeason();return S.stSt[k]||(S.stSt[k]={})}
+function rosterSrc(s){
+  const p=(S.pick||{})[s],L=lib();
+  if(isStatePick(p)&&STATE){
+    const sch=p.slice(6),se=stSeason(),seen=new Set();
+    // the entry from the matching season comes first, so a girl on both teams shows her weight for this kind of match
+    const rows=STATE.rows.filter(r=>r[0]===sch&&stOk(r)).sort((a,b)=>(a[4]!==se)-(b[4]!==se));
+    const list=rows.filter(r=>{const k=r[2].toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).map(r=>({w:r[1],n:r[2],g:r[3]}));
+    return{list,sex:'all',st:stStarters(p)};
+  }
+  if(p&&L[p])return L[p];
+  return{text:(S.roster||{})[s]||'',sex:'all',st:{}};
+}
+function roster(s){const src=rosterSrc(s);return src.list||parseRoster(src.text).filter(x=>src.sex==='all'||!x.g||x.g===src.sex)}
+const pickName=p=>isStatePick(p)?p.slice(6):p;
+// weight class (lightest first), then name; wrestlers with no weight go last
+const byWtName=(a,b)=>((+a.w||9999)-(+b.w||9999))||a.n.localeCompare(b.n);
+function rosterOrder(s,w){
+  const r=roster(s),cur=String(w||'').trim(),st=(rosterSrc(s).st||{})[cur];
+  const at=r.filter(x=>x.w===cur).sort(byWtName).sort((a,b)=>(b.n===st)-(a.n===st));
+  return[...at,...r.filter(x=>x.w!==cur).sort(byWtName)];
+}
+function starterFor(s,w){
+  w=String(w||'').trim();if(!w)return null;
+  const r=roster(s),st=(rosterSrc(s).st||{})[w];
+  return (st&&r.find(x=>x.n===st))||r.find(x=>x.w===w)||null;
+}
+function openPop(s,filter){
+  closePops(s);
+  if(S.set.mode!=='dual')return;
+  const all=rosterOrder(s,S.b.w);if(!all.length)return;
+  const f=String(filter||'').toLowerCase().trim(),w=String(S.b.w).trim();
+  const list=f?all.filter(x=>x.n.toLowerCase().includes(f)):all;
+  const item=x=>`<button data-a="popick" data-s="${s}" data-n="${esc(x.n)}" role="option"${x.n===S.b[s].n?' class="cur"':''}><span>${esc(x.n)}</span><small>${x.w?esc(x.w)+' lb':'alternate'}</small></button>`;
+  const at=list.filter(x=>w&&x.w===w),oth=list.filter(x=>!(w&&x.w===w));
+  const p=$(s+'-pop');
+  p.innerHTML=list.length?(at.length?`<div class="hd">${esc(w)} lb</div>${at.map(item).join('')}`:'')+(oth.length?`<div class="hd">${at.length?'Rest of team':'Team'}</div>${oth.map(item).join('')}`:''):'<div class="hd">No match — keep typing to use a new name</div>';
+  p.classList.remove('hide');
+}
+function closePops(except){for(const s of['r','g'])if(s!==except)$(s+'-pop').classList.add('hide')}
+function autoFill(){
+  if(S.set.mode!=='dual'||S.b.done)return;
+  for(const s of['r','g']){
+    const hit=starterFor(s,S.b.w);
+    if(!S.b[s].n||S.b[s].auto){S.b[s].n=hit?hit.n:'';S.b[s].auto=!!hit}
+  }
+}
+/* ---------- rosters window ---------- */
+function openRos(){renderRos();$('rosm').classList.remove('hide')}
+function renderRos(){
+  const L=lib(),names=Object.keys(L).sort((a,b)=>a.localeCompare(b));
+  S.pick=S.pick||{r:null,g:null};
+  for(const s of['r','g']){
+    const sel=$('pk-'+s);
+    const sch=stSchools(),opt=(v,t)=>`<option value="${esc(v)}"${S.pick[s]===v?' selected':''}>${esc(t)}</option>`;
+    sel.innerHTML=`<option value="">— pick a team —</option>`+(names.length?`<optgroup label="Saved rosters">${names.map(n=>opt(n,n)).join('')}</optgroup>`:'')+(sch.length?`<optgroup label="Virginia state roster (${sch.length} schools)">${sch.map(n=>opt('state:'+n,n)).join('')}</optgroup>`:'');
+    const p=S.pick[s],box=$('st-'+s);
+    if(!p||!(L[p]||(isStatePick(p)&&STATE))){box.innerHTML='';continue}
+    const r=roster(s),wts=S.set.wts.split(',').map(x=>x.trim()).filter(Boolean),st=rosterSrc(s).st||{};
+    box.innerHTML=wts.map(w=>{
+      const at=r.filter(x=>x.w===w).sort(byWtName),oth=r.filter(x=>x.w!==w).sort(byWtName),cur=starterFor(s,w);
+      return `<b>${esc(w)}</b><select data-st="${s}" data-w="${esc(w)}" aria-label="${esc(w)} starter"><option value="">${at.length?'':'— open / forfeit —'}</option>${at.map(x=>`<option${cur&&cur.n===x.n?' selected':''}>${esc(x.n)}</option>`).join('')}${oth.length?`<optgroup label="Other weights">${oth.map(x=>`<option${st[w]===x.n?' selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`:''}</select>`;
+    }).join('');
+    if(r.every(x=>!x.w))box.innerHTML='<span style="grid-column:1/-1;color:var(--mute)">No weights found in this roster.</span>';
+  }
+  $('st-season').value=stSeason();
+  $('st-info').innerHTML=STATE?`<b>${STATE.rows.length.toLocaleString()} wrestlers</b> from ${new Set(STATE.rows.map(r=>r[0])).size} schools loaded ${esc(STATE.at)}${STATE.name?` (${esc(STATE.name)})`:''}.`:'<span style="color:var(--mute)">No state roster loaded.</span>';
+  $('stclear').classList.toggle('hide',!STATE);$('stbuiltin').classList.toggle('hide',!HAS_BUILTIN);
+  $('lb-list').innerHTML=names.length?names.map(n=>{const src=L[n],c=parseRoster(src.text).filter(x=>src.sex==='all'||!x.g||x.g===src.sex).length;return `<div class="it"><span><b>${esc(n)}</b> · ${c} wrestlers${src.sex!=='all'?` · ${src.sex==='M'?'boys':'girls'} only`:''}</span><button data-a="lbedit" data-n="${esc(n)}">Edit</button><button data-a="lbdel" data-n="${esc(n)}">Delete</button></div>`}).join(''):'<div style="color:var(--mute)">No saved rosters yet.</div>';
+  lbPreview();
+}
+function lbPreview(){
+  const r=parseRoster($('lb-text').value),sex=$('lb-sex').value,k=r.filter(x=>sex==='all'||!x.g||x.g===sex);
+  $('lb-prev').textContent=$('lb-text').value.trim()?`Reads ${k.length} wrestler${k.length===1?'':'s'}${k.length?': '+k.slice(0,4).map(x=>(x.w?x.w+' ':'')+x.n).join(', ')+(k.length>4?' …':''):''}`:'';
+}
+function sideHTML(s){
+  const btn=(p,l,sub)=>`<button data-a="score" data-s="${s}" data-p="${p}" data-l="${l}">${l}<small>${sub}</small></button>`;
+  return `<div class="who"><div><label for="${s}-n">${SN[s]} wrestler</label><div class="nmwrap"><input id="${s}-n" data-f="n" data-s="${s}" placeholder="Name" autocomplete="off"><button class="dd hide" id="${s}-dd" data-a="dd" data-s="${s}" aria-label="Show ${SN[s].toLowerCase()} team list">▼</button><div class="pop hide" id="${s}-pop" role="listbox"></div></div></div><div><label for="${s}-t">Team</label><input id="${s}-t" data-f="t" data-s="${s}" placeholder="School"></div></div>
+  <div class="big"><div><div class="sc" id="${s}-sc">0</div><span class="ptag" id="${s}-ptag"></span></div><div class="cnt" id="${s}-cnt"></div></div>
+  <h3>Score for ${SN[s].toLowerCase()}</h3>
+  <div class="grid">${btn(3,'T3','Takedown')}${btn(1,'E1','Escape')}${btn(2,'R2','Reversal')}${btn(2,'N2','Near fall')}${btn(3,'N3','Near fall')}${btn(4,'N4','Near fall')}</div>
+  <h3>Calls against ${SN[s].toLowerCase()} (points go to ${SN[opp(s)].toLowerCase()})</h3>
+  <div class="grid pen"><button data-a="stall" data-s="${s}" id="${s}-st">Stalling</button><button data-a="caution" data-s="${s}" id="${s}-ca">Caution</button><button data-a="pen" data-s="${s}" data-t="illegal" class="pt-${s}" title="Illegal hold or technical violation">Illegal / Tech<small></small></button><button data-a="pen" data-s="${s}" data-t="unsport" class="pt-${s}" title="Unsportsmanlike conduct or unnecessary roughness">Unsportsmanlike<small></small></button><button data-a="flag" data-s="${s}" title="Flagrant misconduct: immediate disqualification">Flagrant<small>DQ</small></button></div>
+  <div class="cnt" id="${s}-pencnt" style="font-size:12px;color:var(--mute)"></div>
+  <h3>Time-outs (click to start / stop)</h3>
+  <div class="tos">${TOK.map(k=>`<button data-a="to" data-s="${s}" data-k="${k}" id="${s}-${k}"><span>${TON[k]}</span><b>0:00</b><span class="sub"></span></button>`).join('')}</div>`;
+}
+$('side-r').innerHTML=sideHTML('r');$('side-g').innerHTML=sideHTML('g');
+
+/* ---------- render ---------- */
+function setVal(id,v){const e=$(id);if(document.activeElement!==e)e.value=v}
+function render(){
+  const b=S.b,dual=S.set.mode==='dual';
+  $('m-ind').classList.toggle('on',!dual);$('m-dual').classList.toggle('on',dual);
+  $('dualbar').classList.toggle('hide',!dual);
+  document.querySelectorAll('.tpcol').forEach(e=>e.classList.toggle('hide',!dual));
+  $('tA').textContent=S.teams.r;$('tB').textContent=S.teams.g;$('tsA').textContent=teamScore('r');$('tsB').textContent=teamScore('g');
+  $('wts').innerHTML=S.set.wts.split(',').map(w=>`<option value="${esc(w.trim())}">`).join('');
+  setVal('wt',b.w);
+  $('wt').classList.toggle('hide',dual);$('wtsel').classList.toggle('hide',!dual);
+  {const list=S.set.wts.split(',').map(x=>x.trim()).filter(Boolean),done=new Set(S.bouts.map(x=>String(x.w).trim()));
+   if(b.w&&!list.includes(String(b.w).trim()))list.push(String(b.w).trim());
+   $('wtsel').innerHTML=`<option value="">Select weight</option>`+list.map(w=>`<option value="${esc(w)}"${w===String(b.w).trim()?' selected':''}>${esc(w)}${done.has(w)?' ✓ done':''}</option>`).join('');}
+  const pi=posInfo(),pos=pi.pos,off=!!b.done;
+  for(const s of['r','g']){
+    $(s+'-ptag').textContent=posWord(s,pos)||'Awaiting choice';
+    document.querySelectorAll(`#side-${s} [data-a=score]`).forEach(x=>{
+      const l=x.dataset.l;
+      x.disabled=off||!(l==='T3'?pos==='n':l==='E1'||l==='R2'?pos===opp(s):pos===s);
+    });
+    document.querySelectorAll(`#side-${s} [data-a=stall],#side-${s} [data-a=caution],#side-${s} [data-a=pen],#side-${s} [data-a=flag],#side-${s} [data-a=to]`).forEach(x=>x.disabled=off);
+  }
+  for(const v of['r','n','g']){const x=$('pos-'+v);x.classList.toggle('on',pos===v);x.disabled=off}
+  const ch=$('choice');ch.classList.toggle('hide',off||pos!==null);
+  if(pos===null&&!off){
+    const who=suggestedChooser();
+    $('ch-title').textContent=periods()[b.p][0]+' — choice';
+    $('ch-who').classList.toggle('hide',!!pi.deferBy);
+    $('cho-r').classList.toggle('on',who==='r');$('cho-g').classList.toggle('on',who==='g');
+    $('ch-note').textContent=pi.deferBy?`${nameOf(pi.deferBy)} deferred — ${nameOf(opp(pi.deferBy))} chooses.`:who?`${nameOf(who)} chooses:`:'Tap who has choice, then their pick.';
+    $('ch-defer').disabled=!!pi.deferBy||![1,4].includes(b.p);
+  }
+  $('boutno').textContent='#'+(S.bouts.length+(b.done?0:1));
+  for(const s of['r','g']){
+    setVal(s+'-n',b[s].n);
+    $(s+'-n').placeholder=dual&&roster(s).length?'Type or pick from lineup':'Name';
+    $(s+'-dd').classList.toggle('hide',!(dual&&roster(s).length));
+    const t=$(s+'-t');t.disabled=dual;setVal(s+'-t',dual?S.teams[s]:b[s].t);
+    $(s+'-sc').textContent=score(s);
+    const st=count(s,'stall'),ca=count(s,'caution');
+    const pn=count(s,'pen');$(s+'-cnt').innerHTML=`Stalling: ${st}<br>Cautions: ${ca}<br>Penalties: ${pn}`;
+    document.querySelectorAll('.pt-'+s+' small').forEach(x=>x.textContent=pn+1>=4?'DQ':'+'+PEN_PTS[pn]+' opp');
+    $(s+'-pencnt').textContent=`Penalty chart: ${pn} of 3 used — the 4th is a disqualification. Stalling has its own chart (warning, 1, 1, 2, DQ).`;
+    const ns=st+1;$(s+'-st').innerHTML=`Stalling<small>${ns===1?'warning':ns>=5?'DQ':'+'+STALL_PTS[ns-1]+' opp'}</small>`;
+    const nc=ca+1;$(s+'-ca').innerHTML=`Caution<small>${nc<=2?'no points':'+1 opp'}</small>`;
+  }
+  $('per').textContent=periods()[b.p][0];
+  const ld=b.log.slice().reverse().map(e=>`<li><span class="dot" style="background:${e.k==='pos'?'#fff':`var(--${e.to==='r'?'red':'green'})`}"></span><span>${esc(logText(e))}</span><span class="tt">${e.p} ${e.t}</span></li>`).join('');
+  $('log').innerHTML=ld||'<li style="color:var(--mute)">No points yet</li>';
+  const r=$('result');r.classList.toggle('hide',!b.done);
+  if(b.done)r.textContent=`${nameOf(b.done.win)} wins — ${RES[b.done.type]}${b.done.time?' '+b.done.time:''} (${b.done.sr}-${b.done.sg})`;
+  $('endbtn').disabled=!!b.done;$('newbtn').classList.toggle('next',!!b.done);$('newbtn').textContent=b.done?'Next bout ▶':'Next bout';
+  renderSheet();tick();
+}
+function changed(){save();render()}
+const LABS={T3:'Takedown',E1:'Escape',R2:'Reversal',N2:'Near fall 2',N3:'Near fall 3',N4:'Near fall 4'};
+function logText(e,names){
+  const N=s=>names?names[s]:SN[s];
+  if(e.k==='pos')return e.lab;
+  if(e.k==='choice'||e.k==='defer')return `${N(e.to)} ${e.lab.toLowerCase()}`;
+  if(e.k)return `${N(e.off)}: ${e.lab}${e.pts?` (+${e.pts} ${N(e.to)})`:''}`;
+  return `${N(e.to)} ${LABS[e.lab]||e.lab} (+${e.pts})`;
+}
+
+function tick(){
+  const b=S.b;
+  if(running()&&clkRem()<=0){stopClock();beep(3);save();render();return}
+  for(const s of['r','g']){const a=acts()[s];if(a&&toRem(s,a.k)<=0){stopTO(s);beep(4);flash=flash||{};flash[s]={k:a.k,until:now()+8000};toast(`${nameOf(s)}: ${TON[a.k].toLowerCase()} time has expired`);save();render();return}}
+  const c=$('clock');c.textContent=fmt(clkRem(),true);c.classList.toggle('stop',!running());
+  const go=$('go');go.textContent=running()?'Stop clock (Space)':'Start clock (Space)';go.classList.toggle('running',running());
+  for(const s of['r','g'])for(const k of TOK){
+    const el=$(`${s}-${k}`),rem=toRem(s,k),on=isOn(s,k);
+    el.querySelector('b').textContent=fmt(rem);el.classList.toggle('run',!!on);el.classList.toggle('out',rem<=0);
+    el.querySelector('.sub').textContent=k==='inj'?`${b.to[s].injN}/${S.set.injN} used`:k==='hnc'?`${b.to[s].hncN||0}/1 used`:on?'running':'left';
+  }
+  const h=gymHTML();
+  if(!$('gym').classList.contains('hide'))$('gymin').innerHTML=h;
+  if(dispWin&&!dispWin.closed){try{dispWin.document.getElementById('g').innerHTML=h}catch(e){dispWin=null}}
+}
+
+function gymHTML(){
+  const b=S.b,dual=S.set.mode==='dual';
+  const side=s=>{
+    let to='';
+    const a=acts()[s],f=flash&&flash[s];
+    if(a)to=`<div class="to">${TON[a.k]} time<b>${fmt(toRem(s,a.k))}</b></div>`;
+    else if(f&&now()<f.until)to=`<div class="to out">${TON[f.k]} time expired</div>`;
+    const pw=b.done?'':posWord(s,posInfo().pos);
+    return `<div class="gy-w ${s}"><div class="nm">${esc(nameOf(s))}</div><div class="tm">${esc(teamOf(s))}</div>${pw&&pw!=='Neutral'?`<div class="ps">${pw}</div>`:''}<div class="sc">${score(s)}</div>${to}</div>`;
+  };
+  const res=b.done?`<div class="res">${esc(nameOf(b.done.win))} · ${RES[b.done.type]}${b.done.time?' '+b.done.time:''}</div>`:'';
+  return `<div class="gy">${dual?`<div class="gy-team"><span class="nm r">${esc(S.teams.r)}</span><b>${teamScore('r')}</b><i>Team</i><b>${teamScore('g')}</b><span class="nm g">${esc(S.teams.g)}</span></div>`:''}
+  <div class="gy-main">${side('r')}<div class="gy-c"><div class="wt">${b.w?esc(b.w)+' lb':'&nbsp;'}</div><div class="clk ${running()?'':'stop'}">${fmt(clkRem(),true)}</div><div class="per">${periods()[b.p][0]}</div>${res}</div>${side('g')}</div></div>`;
+}
+
+/* ---------- bout sheet ---------- */
+function runScore(n){
+  const t={r:0,g:0};
+  for(const b of S.bouts)if(b.n<=n)t[b.win]+=b.tp;
+  for(const a of S.adjLog||[])if(a.after<n)t[a.s]+=a.v;
+  return t;
+}
+const runText=n=>{const t=runScore(n);return `${S.teams.r} ${t.r} – ${S.teams.g} ${t.g}`};
+const tpText=b=>b.tp?`+${b.tp} ${S.teams[b.win]}`:'0';
+function rowsData(){return S.bouts.map(b=>[b.n,b.w,b.rn+(b.rt?` (${b.rt})`:''),b.gn+(b.gt?` (${b.gt})`:''),SN[b.win]+': '+(b.win==='r'?b.rn:b.gn),RES[b.type],`${b.sr}-${b.sg}`,b.time||'',tpText(b),runText(b.n)])}
+function renderSheet(){
+  const dual=S.set.mode==='dual';
+  $('rows').innerHTML=rowsData().map(r=>`<tr>${r.map((c,i)=>i>=8&&!dual?'':`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+  $('noBouts').classList.toggle('hide',S.bouts.length>0);
+  $('pdfbar').classList.toggle('hide',!(dual&&S.bouts.length));
+  const day=new Date().toLocaleDateString();
+  $('printhead').textContent=dual?`Dual meet ${day}: ${S.teams.r} ${teamScore('r')} — ${S.teams.g} ${teamScore('g')}`+(S.adj.r||S.adj.g?` (team point adjustments: ${S.teams.r} ${S.adj.r}, ${S.teams.g} ${S.adj.g})`:''):`Bout results ${day}`;
+  $('details').innerHTML=S.bouts.map(boutDetail).join('');
+}
+function adjNote(n){
+  const l=(S.adjLog||[]).filter(a=>a.after===n-1);
+  return l.length?` (includes team point adjustment: ${l.map(a=>`${S.teams[a.s]} ${a.v>0?'+':''}${a.v}`).join(', ')})`:'';
+}
+function boutDetail(b){
+  const names={r:b.rn,g:b.gn};let r=0,g=0;
+  const rows=(b.log||[]).map(e=>{if(e.to==='r')r+=e.pts;else g+=e.pts;return `<tr><td>${esc(e.p)}</td><td>${esc(e.t)}</td><td>${esc(logText(e,names))}</td><td>${r}-${g}</td></tr>`}).join('');
+  const cnt=(s,k)=>(b.log||[]).filter(e=>e.k===k&&e.off===s).length;
+  const tos=s=>{const t=b.to&&b.to[s];if(!t)return'';const p=[];if(t.inj)p.push(`injury ${fmtUp(t.inj)} (${t.injN} time-out${t.injN===1?'':'s'})`);if(t.blood)p.push('blood '+fmtUp(t.blood));if(t.rec)p.push('recovery '+fmtUp(t.rec));if(t.hnc)p.push('HNC '+fmtUp(t.hnc));return p.length?p.join(', '):'none'};
+  const who=s=>esc(names[s])+(b[s+'t']?` (${esc(b[s+'t'])})`:'');
+  return `<div class="bd"><h4>Bout ${b.n}${b.w?` · ${esc(b.w)} lb`:''}</h4>
+  <div class="meta"><b>Red:</b> ${who('r')} &nbsp; <b>Green:</b> ${who('g')}<br><b>Winner:</b> ${esc(names[b.win])} — ${RES[b.type]}${b.time?' '+esc(b.time):''}, ${b.sr}-${b.sg}${S.set.mode==='dual'?`<br><b>Team points:</b> ${esc(tpText(b))} &nbsp; <b>Team score after this bout:</b> ${esc(runText(b.n))}${adjNote(b.n)}`:''}</div>
+  ${rows?`<table><thead><tr><th>Period</th><th>Clock</th><th>Action</th><th>Score R-G</th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="foot">No scoring recorded.</div>'}
+  <div class="foot">Stalling: red ${cnt('r','stall')}, green ${cnt('g','stall')} · Cautions: red ${cnt('r','caution')}, green ${cnt('g','caution')}<br>Time-outs: red ${tos('r')||'not recorded'}; green ${tos('g')||'not recorded'}</div></div>`;
+}
+function csv(){
+  const q=v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v;
+  const head=['Bout','Weight','Red','Green','Winner','Result','Score','Time','Team points','Team score'];
+  const dual=S.set.mode==='dual';
+  return [dual?head:head.slice(0,8),...rowsData().map(r=>dual?r:r.slice(0,8))].map(r=>r.map(q).join(',')).join('\n')+(S.set.mode==='dual'?`\n\nTeam score,${q(S.teams.r)} ${teamScore('r')},${q(S.teams.g)} ${teamScore('g')}`:'');
+}
+
+/* ---------- end / new bout ---------- */
+function openEnd(){
+  stopClock();stopTO();
+  const sr=score('r'),sg=score('g'),d=Math.abs(sr-sg),lead=sg>sr?'g':'r',p=S.b.p,pos=posInfo().pos;
+  const byPts=d>=15?'TF':d>=8?'MD':'Dec';
+  let win=lead,type,why;
+  const dq=S.b.log.find(e=>e.dq);
+  if(dq){win=opp(dq.off);type='DQ';why=`${nameOf(dq.off)} was disqualified (${dq.lab.split(' — ')[0].toLowerCase()}).`}
+  else if(p>=3){type=byPts;why=`Ended in ${periods()[p][0].toLowerCase()}: winner by the score on the board.`}
+  else if(p===2&&clkRem()<=0){type=byPts;why=sr===sg?'Score is tied after 3 periods: this normally goes to sudden victory. Pick the winner and result.':'Went the full 3 periods: winner by the score on the board.'}
+  else if(d>=15){type='TF';why=`Ended during the ${periods()[p][0].toLowerCase()} with a ${d}-point lead: tech fall.`}
+  else{
+    type='Fall';
+    if(pos==='r'||pos==='g'){win=pos;why=`Ended during the ${periods()[p][0].toLowerCase()}: assumed a fall by ${nameOf(pos)}, who was on top.`}
+    else why=`Ended during the ${periods()[p][0].toLowerCase()} from neutral: assumed a fall by the wrestler ahead. Change it if needed.`;
+  }
+  $('e-win').value=win;$('e-type').value=type;
+  $('e-win').options[0].textContent='Red — '+nameOf('r');$('e-win').options[1].textContent='Green — '+nameOf('g');
+  $('e-time').value=fmtUp(elapsed());
+  $('e-tpw').classList.toggle('hide',S.set.mode!=='dual');
+  $('e-tp').value=TP[type];
+  $('e-sum').textContent=`Score ${sr}-${sg}. ${why} Change anything that's wrong before saving.`;
+  $('endm').classList.remove('hide');changed();
+}
+$('e-type').onchange=()=>{$('e-tp').value=TP[$('e-type').value]};
+function saveEnd(){
+  const b=S.b,win=$('e-win').value,type=$('e-type').value;
+  const rec={n:S.bouts.length+1,w:b.w,rn:nameOf('r'),rt:teamOf('r'),gn:nameOf('g'),gt:teamOf('g'),win,type,sr:score('r'),sg:score('g'),time:['Dec','MD','FFT'].includes(type)?'':$('e-time').value.trim(),tp:S.set.mode==='dual'?Math.max(0,+$('e-tp').value||0):0,log:b.log,to:JSON.parse(JSON.stringify(b.to))};
+  S.bouts.push(rec);b.done={win,type,time:rec.time,sr:rec.sr,sg:rec.sg};
+  $('endm').classList.add('hide');beep(1);changed();
+}
+function nextBout(){
+  const w=S.set.wts.split(',').map(x=>x.trim()),i=w.indexOf(String(S.b.w).trim());
+  let nw='';
+  if(S.set.mode==='dual'&&i>=0){const done=new Set(S.bouts.map(x=>String(x.w).trim()));for(let j=1;j<=w.length;j++){const c=w[(i+j)%w.length];if(!done.has(c)){nw=c;break}}}
+  S.b=newBout(nw);autoFill();flash=null;changed();
+}
+
+/* ---------- settings ---------- */
+const SF=['p1','p2','p3','ot','tb','inj','injN','blood','rec','hnc'];
+function openSet(){SF.forEach(k=>$('s-'+k).value=S.set[k]);$('s-tr').value=S.teams.r;$('s-tg').value=S.teams.g;$('s-wts').value=S.set.wts;$('s-ms').value=S.set.ms||'';$('setm').classList.remove('hide')}
+function saveSet(){
+  const old=periods()[S.b.p][1];
+  SF.forEach(k=>{const v=Math.round(+$('s-'+k).value);if(v>0)S.set[k]=v});
+  S.teams.r=$('s-tr').value.trim()||'Home';S.teams.g=$('s-tg').value.trim()||'Visitor';S.set.wts=$('s-wts').value;S.set.ms=$('s-ms').value;autoFill();
+  if(!running()&&S.b.clk.rem===old*1000)S.b.clk.rem=periods()[S.b.p][1]*1000;
+  $('setm').classList.add('hide');changed();
+}
+
+/* ---------- display window ---------- */
+function openDisplay(){
+  let w=null;
+  try{w=window.open('','wrestleDisplay','popup,width=1280,height=720')}catch(e){}
+  if(!w){toast('This viewer blocked the pop-out window. Download the page and open it in Chrome, or use Gym view on a mirrored screen.');return}
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html><head><title>Wrestling display</title><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet"><style>html,body{margin:0;height:100%;background:#000;cursor:none}#g{height:100%}${$('gymcss').textContent}</style></head><body><div id="g"></div><script>document.addEventListener('dblclick',()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen());addEventListener('keydown',e=>{try{opener.wsKey(e)}catch(x){}})<\/script></body></html>`);
+  w.document.close();dispWin=w;
+  toast('Drag the new window onto the gym screen, then double-click it for full screen');tick();
+}
+function gym(on){
+  $('gym').classList.toggle('hide',!on);
+  if(on){tick();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+  else{try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const nmIn=e.target.closest&&e.target.closest('input[data-f="n"]');
+  if(nmIn){openPop(nmIn.dataset.s,'');return}
+  if(!(e.target.closest&&e.target.closest('.nmwrap')))closePops();
+  if(e.target.id==='clock'){toggleClock();return}
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const s=b.dataset.s,a=b.dataset.a;
+  switch(a){
+    case'mode':S.set.mode=b.dataset.m;autoFill();changed();break;
+    case'score':add(s,+b.dataset.p,b.dataset.l);break;
+    case'pen':penalty(s,b.dataset.t);break;
+    case'flag':armed(b,'Flagrant<small>DQ</small>',()=>flagrant(s));break;
+    case'stall':stall(s);break;
+    case'caution':caution(s);break;
+    case'to':startTO(s,b.dataset.k);break;
+    case'clock':toggleClock();break;
+    case'adjclk':{const P=periods()[S.b.p][1]*1000,r=Math.min(P,Math.max(0,clkRem()+(+b.dataset.v)*1000));S.b.clk.rem=r;if(running())S.b.clk.since=now();changed();break}
+    case'per':{const v=+b.dataset.v,n=Math.min(6,Math.max(0,S.b.p+v));stopClock();stopTO();S.b.p=n;S.b.cho=null;S.b.clk.rem=periods()[n][1]*1000;changed();break}
+    case'cho':S.b.cho=s;changed();break;
+    case'pick':pick(b.dataset.v);break;
+    case'pos':setPos(b.dataset.v);break;
+    case'details':{const d=$('details'),h=d.classList.toggle('hide');b.textContent=h?'Show bout details':'Hide bout details';break}
+    case'undo':undo();break;
+    case'end':openEnd();break;
+    case'endclose':$('endm').classList.add('hide');break;
+    case'endsave':saveEnd();break;
+    case'new':if(S.b.done||(!S.b.log.length&&!running()))nextBout();else armed(b,'Next bout',nextBout);break;
+    case'settings':openSet();break;
+    case'rosters':openRos();break;
+    case'dd':{const p=$(s+'-pop');if(p.classList.contains('hide'))openPop(s,'');else closePops();break}
+    case'popick':S.b[s].n=b.dataset.n;S.b[s].auto=false;closePops();$(s+'-n').value=b.dataset.n;changed();break;
+    case'rosclose':$('rosm').classList.add('hide');autoFill();changed();break;
+    case'stbuiltin':loadBuiltin(true);break;
+    case'stclear':armed(b,'Remove state roster',()=>{STATE=null;try{localStorage.removeItem(SKEY)}catch(x){}for(const x of['r','g'])if(isStatePick(S.pick&&S.pick[x]))S.pick[x]=null;save();renderRos();toast('State roster removed')});break;
+    case'lbclear':$('lb-name').value='';$('lb-text').value='';$('lb-sex').value='all';lbPreview();break;
+    case'lbsave':{const n=$('lb-name').value.trim(),t=$('lb-text').value;
+      if(!n){toast('Type the school name first');$('lb-name').focus();break}
+      if(!parseRoster(t).length){toast('No wrestlers found in the pasted roster');break}
+      const old=lib()[n];lib()[n]={text:t,sex:$('lb-sex').value,st:old?old.st||{}:{}};
+      save();renderRos();toast(`${n} saved to the roster library`);break}
+    case'lbedit':{const n=b.dataset.n,src=lib()[n];if(!src)break;$('lb-name').value=n;$('lb-text').value=src.text;$('lb-sex').value=src.sex||'all';lbPreview();$('lb-name').scrollIntoView({block:'center'});break}
+    case'lbdel':armed(b,'Delete',()=>{const n=b.dataset.n;delete lib()[n];for(const x of['r','g'])if(S.pick&&S.pick[x]===n)S.pick[x]=null;save();renderRos()});break;
+    case'setclose':$('setm').classList.add('hide');break;
+    case'setsave':saveSet();break;
+    case'wset':{const v=b.dataset.v;
+      if(v==='ms'){const m=$('s-ms').value.trim();if(!m){toast('Type your league\'s middle school weights in the box below first');$('s-ms').focus();break}$('s-wts').value=m}
+      else $('s-wts').value=WSETS[v];
+      toast('Weight classes set — press Save to keep them');break}
+    case'preset':{const v=b.dataset.v.split(',');['p1','p2','p3'].forEach((k,i)=>$('s-'+k).value=v[i]);break}
+    case'adj':S.adj[s]+=+b.dataset.v;(S.adjLog=S.adjLog||[]).push({s,v:+b.dataset.v,after:S.bouts.length});changed();break;
+    case'gym':gym(true);break;
+    case'gymclose':gym(false);break;
+    case'pop':openDisplay();break;
+    case'copycsv':{const t=csv();const box=$('csvbox');box.value=t;box.classList.remove('hide');
+      try{navigator.clipboard.writeText(t).then(()=>toast('Bout sheet copied — paste into Google Sheets'),()=>{box.select();toast('Select the text below and copy it')})}catch(x){box.select()}break}
+    case'dlcsv':{try{const a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a2.download='bout-sheet.csv';document.body.appendChild(a2);a2.click();a2.remove()}catch(x){}toast('If nothing downloaded, use Copy CSV');break}
+    case'pdf':{const day=new Date().toLocaleDateString().replace(/\//g,'-'),old=document.title;
+      document.title=`Dual meet ${S.teams.r} vs ${S.teams.g} ${day}`.replace(/[^\w .-]/g,'');
+      try{window.print()}catch(x){toast('Printing is blocked here — open the downloaded file in Chrome to save the PDF')}
+      setTimeout(()=>document.title=old,1000);break}
+    case'print':try{window.print()}catch(x){toast('Printing is blocked here — download the page to print')}break;
+    case'resetmeet':armed(b,'Clear all bouts',()=>{S.bouts=[];S.adj={r:0,g:0};S.adjLog=[];changed();toast('All bouts cleared')});break;
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='st-file'||!e.target.files[0])return;
+  const f=e.target.files[0];$('st-info').textContent='Reading '+f.name+'…';
+  f.text().then(t=>{const err=importState(t,f.name);e.target.value='';renderRos();toast(err||`State roster loaded: ${STATE.rows.length.toLocaleString()} wrestlers`)}).catch(()=>toast('Could not read that file'));
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.f){S.b[t.dataset.s][t.dataset.f]=t.value;if(t.dataset.f==='n'){S.b[t.dataset.s].auto=false;openPop(t.dataset.s,t.value)}save();renderSheet();tick()}
+  if(t.id==='wt'){S.b.w=t.value;save();tick()}
+  if(t.id==='wtsel'){S.b.w=t.value;autoFill();changed()}
+  if(t.id==='lb-text'||t.id==='lb-sex')lbPreview();
+  if(t.id==='st-season'){S.stSeason=t.value;for(const x of['r','g'])if(isStatePick(S.pick&&S.pick[x])&&!stSchools().includes(S.pick[x].slice(6)))S.pick[x]=null;autoFill();save();render();renderRos()}
+  if(t.dataset.pk){const x=t.dataset.pk;S.pick=S.pick||{};S.pick[x]=t.value||null;if(t.value)S.teams[x]=pickName(t.value);for(const k of['r','g'])S.b[k].auto=S.b[k].auto||!S.b[k].n;autoFill();save();render();renderRos()}
+  if(t.dataset.st){const x=t.dataset.st,p=S.pick&&S.pick[x];if(p&&(lib()[p]||isStatePick(p))){const st=isStatePick(p)?stStarters(p):(lib()[p].st=lib()[p].st||{});if(t.value)st[t.dataset.w]=t.value;else delete st[t.dataset.w];if(String(S.b.w).trim()===t.dataset.w&&S.b[x].auto!==false){S.b[x].auto=true}autoFill();save();render();renderRos()}}
+});
+function wsKey(e){
+  const tag=(e.target&&e.target.tagName)||'';
+  if(e.key==='Escape'){closePops();gym(false);$('rosm').classList.add('hide');$('setm').classList.add('hide');$('endm').classList.add('hide');return}
+  if(/INPUT|SELECT|TEXTAREA/.test(tag))return;
+  if(!$('setm').classList.contains('hide')||!$('endm').classList.contains('hide')||!$('rosm').classList.contains('hide'))return;
+  if(e.code==='Space'){e.preventDefault();toggleClock()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  else if(e.key.toLowerCase()==='g'&&!e.ctrlKey){gym($('gym').classList.contains('hide'))}
+}
+window.wsKey=wsKey;
+document.addEventListener('keydown',wsKey);
+
+/* the installed app can ship a roster.csv next to this page; it is loaded the first time (or on request) */
+let HAS_BUILTIN=false;
+function loadBuiltin(force){
+  if(!/^https?:/.test(location.protocol)||typeof fetch!=='function')return;
+  fetch('roster.csv',{cache:force?'reload':'default'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{
+    HAS_BUILTIN=true;
+    if(force||!STATE){const err=importState(t,'built-in roster');if(force||err)toast(err||`Built-in roster loaded: ${STATE.rows.length.toLocaleString()} wrestlers`)}
+    if(!$('rosm').classList.contains('hide'))renderRos();
+  }).catch(()=>{});
+}
+function start(d){load(d);migrate();render();setInterval(tick,100);setInterval(save,2000);loadBuiltin(false)}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.set?d:null)):start(null);
+}
+</script>
+<script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
